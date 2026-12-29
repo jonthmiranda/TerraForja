@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Terraforja · Simulação</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>
+  :root {
+    --bg:#0e1519; --panel:#141d22; --panel2:#19252b; --line:#26343b; --fg:#e4ebee; --mute:#8b9ba3; --accent:#86b6e6; --ink:#0b1620;
+    --ok:#4caf7a; --warn:#e8c547; --alert:#f08a3c; --bad:#e5484d;
+    --ui:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace; color-scheme:dark;
+  }
+  *{box-sizing:border-box} html,body{height:100%} body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 var(--ui);display:flex;flex-direction:column}
+  header.top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+  header h1{font-size:14px;margin:0;font-weight:500;color:var(--mute)} header .sub{color:var(--mute);font-size:12px;font-family:var(--mono)}
+  .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;flex-wrap:wrap} .brand .logo{width:34px;height:34px;flex:none} .brand .nome{font-size:17px;font-weight:700;letter-spacing:.05em} .brand .sep{color:var(--mute)}
+  ul.topicos{margin:0;padding-left:18px;line-height:1.6} ul.topicos b{font-weight:600;color:var(--mute)}
+  details.card>summary{cursor:pointer;list-style:none;color:inherit;margin:0} details.card>summary::-webkit-details-marker{display:none} details.card>summary h2{margin:0;display:inline} details.card>summary::before{content:'▸';color:var(--mute);margin-right:6px} details.card[open]>summary::before{content:'▾'} details.card[open]>summary{margin-bottom:8px}
+  .actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  .btn{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font:inherit;cursor:pointer;text-decoration:none}
+  .btn:hover{border-color:#3a4f59} .btn.primary{background:var(--accent);color:var(--ink);border-color:var(--accent);font-weight:600} .btn.small{padding:4px 9px;font-size:12px}
+  .btn.on{background:#2c4a63;border-color:var(--accent)} .btn:disabled{opacity:.45;cursor:default}
+  main{flex:1;display:flex;min-height:0}
+  #stage{flex:1;position:relative;min-width:0} #cv{width:100%;height:100%;display:block}
+  #hud{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:60%}
+  .chip{background:#0b1217cc;border:1px solid #ffffff1a;border-radius:9px;padding:7px 11px;backdrop-filter:blur(4px)}
+  #badge{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px} #badge i{width:11px;height:11px;border-radius:50%;display:inline-block}
+  #clock{font:12px var(--mono)} #probe{font:12px var(--mono);white-space:pre;pointer-events:none}
+  #legend{position:absolute;left:12px;bottom:12px;pointer-events:none;font-size:11.5px} #legend .row{display:flex;align-items:center;gap:6px} #legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  #status{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#0b1217ee;border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+  aside{order:-1;width:430px;max-width:46vw;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:10px 12px 30px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .card h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 8px;font-weight:650}
+  .row2{display:flex;gap:8px;align-items:center;margin:6px 0} .row2>label{flex:1;color:var(--mute)} .row2 .v{font:12px var(--mono);min-width:64px;text-align:right}
+  input[type=range]{width:100%} select,input[type=number]{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit}
+  .presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:6px} .kpi{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px} .kpi b{display:block;font-size:15px;font-weight:650;font-family:var(--mono)} .kpi span{color:var(--mute);font-size:11px}
+  .kpi.wide{grid-column:1/-1} .tag{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;font-weight:600;color:#10181d}
+  .layers{display:grid;grid-template-columns:1fr 1fr;gap:4px} .layers label{display:flex;gap:6px;align-items:center;padding:3px 6px;border-radius:6px;cursor:pointer} .layers label:hover{background:var(--bg)}
+  canvas.chart{width:100%;height:120px;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin-top:6px}
+  table{border-collapse:collapse;width:100%;font-size:12px} td,th{border-bottom:1px solid var(--line);padding:3px 4px;text-align:left} th{color:var(--mute);font-weight:600}
+  .crit{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer} .crit:hover{background:var(--bg)} .crit small{color:var(--mute)}
+  p.hint{color:var(--mute);font-size:11.5px;margin:6px 0 0} details summary{cursor:pointer;color:var(--accent);margin:4px 0}
+  #acao{border-left:3px solid var(--ok);padding:4px 8px;margin-top:8px;background:var(--bg);border-radius:0 6px 6px 0}
+  .tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+  @media (max-width:900px){main{flex-direction:column} aside{order:0;width:100%;max-width:none;height:48vh;border-right:0;border-top:1px solid var(--line)}}
+  @media print{header.top,#stage,.noprint{display:none!important} body{background:#fff;color:#000;display:block} aside{width:100%;max-width:none;border:0;overflow:visible;background:#fff} .card,.kpi{background:#fff;border-color:#999;color:#000} .kpi b{color:#000}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html" title="Voltar ao Terraforja"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="tgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#38bdf8"/></linearGradient><linearGradient id="egA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#ff6a2b"/></linearGradient></defs><path d="M7 30C5 19 14 10 25 9.5 36 9 43 17 41 27 39 37 27 42 18 40 12 38.500 8 35 7 30Z" stroke="url(#tgA)" stroke-width="2.2" stroke-linejoin="round"/><path d="M7 30C5 19 14 10 25 9.5 36 9 43 17 41 27 39 37 27 42 18 40 12 38.500 8 35 7 30Z" transform="translate(24 25.500) scale(.66) translate(-24 -25.500)" stroke="url(#tgA)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".8"/><path d="M7 30C5 19 14 10 25 9.5 36 9 43 17 41 27 39 37 27 42 18 40 12 38.500 8 35 7 30Z" transform="translate(24 25.500) scale(.34) translate(-24 -25.500)" stroke="url(#tgA)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".6"/><path d="M36.500 2.500l1.700 5.300 5.300 1.700-5.300 1.700-1.700 5.300-1.700-5.300-5.300-1.700 5.300-1.700z" fill="url(#egA)"/></svg><span class="nome">Terraforja</span><span class="sep">·</span><h1>Simulação</h1><span class="sub" id="packName">nenhum pacote aberto</span></a>
+  <div class="actions">
+    <button class="btn primary" id="btnFolder" type="button">Abrir pasta</button>
+    <button class="btn" id="btnFiles" type="button">Arquivos ou ZIP</button>
+  </div>
+  <input type="file" id="inFiles" multiple accept=".zip,.glb,.json,.png,.jpg,.jpeg" hidden>
+  <input type="file" id="inFolder" webkitdirectory multiple hidden>
+</header>
+<main>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="hud">
+      <div class="chip"><div id="badge"><i id="badgeDot"></i><span id="badgeTxt">Observação</span></div><div id="clock">t = 00:00 · 0 mm/h</div></div>
+      <div class="chip" id="probe" hidden></div>
+    </div>
+    <div id="legend" class="chip"></div>
+    <div id="status" hidden></div>
+  </div>
+  <aside id="painel">
+    <div class="card noprint">
+      <h2>Previsão do tempo</h2>
+      <div class="row2"><label>Latitude / longitude</label><input type="number" id="nLat" step="0.0001" style="width:96px"><input type="number" id="nLon" step="0.0001" style="width:96px"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="btnPrev">Buscar previsão</button><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cbUsarPrev" disabled> Usar a previsão como cenário</label></div>
+      <p class="hint" id="prevInfo">Busca chuva, probabilidade, umidade, vento, temperatura e umidade do solo, hora a hora, para a localização da área (precisa de internet).</p>
+      <div id="prevBox" hidden>
+        <canvas class="chart" id="chPrev" width="1000" height="360" style="height:180px;cursor:crosshair"></canvas>
+        <p class="hint">Azul: chuva (mm/h). Laranja: horas que você alterou (arraste sobre as barras para ajustar). Amarelo: probabilidade. Verde: umidade do ar. Cinza: rajadas de vento. Linha branca: agora.</p>
+        <div class="row2"><label>Começar a simular em</label><select id="sIni"></select></div>
+        <div class="row2"><label>Duração simulada</label><select id="sDurPrev"><option value="24">24 h</option><option value="48" selected>48 h</option><option value="72">72 h</option><option value="96">96 h</option></select></div>
+        <div class="row2"><label for="rMult">Intensificar a chuva prevista</label><span class="v" id="vMult"></span></div><input type="range" id="rMult" min="1" max="5" step="0.1" value="1">
+        <div style="display:flex;gap:6px;margin-top:4px"><button class="btn small" id="btnZerarPrev">Desfazer meus ajustes</button></div>
+        <div class="kpis" id="kPrev" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="card noprint">
+      <h2>Cenário de chuva</h2>
+      <div class="presets" id="presets"></div>
+      <div class="row2"><label for="rInt">Intensidade</label><span class="v" id="vInt"></span></div><input type="range" id="rInt" min="0.5" max="150" step="0.5" value="25">
+      <div class="row2"><label for="rDur">Duração da chuva</label><span class="v" id="vDur"></span></div><input type="range" id="rDur" min="0.5" max="72" step="0.5" value="4">
+      <div class="row2"><label>Padrão da chuva</label><select id="sPad"><option value="constante">Constante</option><option value="pico" selected>Com pico (tempestade)</option><option value="crescente">Crescente</option></select></div>
+      <div class="row2"><label>Umidade antes da chuva</label><select id="sUmi"><option value="auto" hidden>Automática (pela previsão)</option><option value="seco">Solo seco</option><option value="normal" selected>Normal</option><option value="saturado">Saturado (chuvas anteriores)</option></select></div>
+      <div class="row2"><label>Tipo de solo (encostas)</label><select id="sSolo"></select></div>
+      <div class="row2"><label for="rEsp">Espessura do solo</label><span class="v" id="vEsp"></span></div><input type="range" id="rEsp" min="0.5" max="4" step="0.1" value="1.5">
+      <div class="row2"><label for="rCheia">Cheia do rio (acima da calha)</label><span class="v" id="vCheia"></span></div><input type="range" id="rCheia" min="0" max="12" step="0.5" value="0">
+      <div class="row2"><label for="rRugo">Rugosidade (Manning)</label><span class="v" id="vRugo"></span></div><input type="range" id="rRugo" min="0.02" max="0.15" step="0.005" value="0.05">
+      <div class="row2"><label>Simular</label><select id="sPos"><option value="1" selected>Chuva + 1 h depois</option><option value="0">Só durante a chuva</option><option value="3">Chuva + 3 h depois</option><option value="6">Chuva + 6 h depois</option></select></div>
+      <p class="hint">Valores de chuva: fraca até 2,5 mm/h, moderada até 10, forte até 50, muito forte acima (referência OMM/INMET).</p>
+    </div>
+
+    <div class="card noprint">
+      <h2>Execução</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn primary" id="btnPlay">▶ Iniciar</button><button class="btn" id="btnPause" disabled>⏸ Pausar</button><button class="btn" id="btnReset">↺ Reiniciar</button><button class="btn" id="btnEnd">⏩ Ir ao fim</button>
+      </div>
+      <div class="row2"><label for="rVel">Velocidade da simulação</label><span class="v" id="vVel"></span></div><input type="range" id="rVel" min="0" max="4" step="0.05" value="1.7">
+      <div class="row2"><label for="selPrec">Precisão do cálculo</label></div><select id="selPrec"><option value="140">Muito rápida</option><option value="220" selected>Rápida</option><option value="320">Equilibrada</option><option value="400">Detalhada (lenta)</option></select>
+      <p class="hint" id="resHint"></p>
+    </div>
+
+    <div class="card noprint">
+      <h2>Drenagem, obras e cobertura</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn" id="btnOSM">Importar do OpenStreetMap</button><span class="hint" id="osmInfo" style="margin:0">Rios, valas, bueiros, galerias, muros e edificações.</span></div>
+      <div class="presets" id="ferr" style="margin-top:8px"></div>
+      <div id="ferrOpc">
+        <div class="row2"><label>Capacidade do bueiro (L/s)</label><input type="number" id="nBueiro" min="10" max="5000" step="10" value="150" style="width:80px"></div>
+        <div class="row2"><label>Profundidade da vala/canal (m)</label><input type="number" id="nVala" min="0.2" max="5" step="0.1" value="0.8" style="width:80px"></div>
+        <div class="row2"><label>Altura do muro (m)</label><input type="number" id="nMuro" min="0.3" max="6" step="0.1" value="2" style="width:80px"></div>
+        <div class="row2"><label>Raio do pincel / edificação (m)</label><input type="number" id="nRaio" min="2" max="200" step="1" value="12" style="width:80px"></div>
+        <div class="row2"><label>Cobertura ao pintar</label><select id="sCob"></select></div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:6px"><button class="btn small" id="btnDesfazer">Desfazer último</button><button class="btn small" id="btnLimparEdits">Limpar marcações manuais</button><button class="btn small" id="btnLimparOSM">Remover importação</button></div>
+      <div class="kpis" id="kObras" style="margin-top:8px"></div>
+      <p class="hint" id="ferrDica">Escolha uma ferramenta e clique no terreno. Vala, canal e muro usam dois cliques (início e fim). Bueiros e valas importados valem para a simulação seguinte.</p>
+    </div>
+
+    <div class="card noprint">
+      <h2>Camadas do mapa</h2>
+      <div class="layers" id="layers"></div>
+      <div class="row2"><label for="rOp">Transparência da camada</label><span class="v" id="vOp"></span></div><input type="range" id="rOp" min="0.1" max="1" step="0.05" value="0.75">
+      <div class="row2"><label for="rEx">Exagero vertical</label><span class="v" id="vEx"></span></div><input type="range" id="rEx" min="1" max="4" step="0.1" value="1">
+      <div class="row2"><label><input type="checkbox" id="cbMax"> Mostrar o máximo atingido (envelope)</label></div>
+      <div class="row2"><label><input type="checkbox" id="cbWater" checked> Água em 3D</label><label><input type="checkbox" id="cbRain" checked> Chuva animada</label></div>
+      <div style="display:flex;gap:6px;margin-top:6px"><button class="btn small" id="btnTop">Vista de cima</button><button class="btn small" id="btnFrame">Enquadrar</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Situação · nível de alerta</h2>
+      <div id="alertaBox"></div>
+      <div id="acao"></div>
+      <div class="kpis" style="margin-top:8px" id="kNiveis"></div>
+    </div>
+
+    <div class="card"><h2>Chuva</h2><div class="kpis" id="kChuva"></div><canvas class="chart" id="chChuva" width="800" height="240"></canvas></div>
+    <div class="card"><h2>Alagamento</h2><div class="kpis" id="kAlag"></div><canvas class="chart" id="chAlag" width="800" height="240"></canvas></div>
+    <div class="card"><h2>Deslizamento de encostas</h2><div class="kpis" id="kDesl"></div><canvas class="chart" id="chDesl" width="800" height="240"></canvas></div>
+
+    <div class="card">
+      <h2>Pessoas e bens expostos</h2>
+      <div class="row2"><label for="nDens">Densidade populacional (hab/ha)</label><input type="number" id="nDens" min="0" max="500" step="1" value="25" style="width:80px"></div>
+      <div class="row2"><label for="nMes">Chuva média do mês na região (mm)</label><input type="number" id="nMes" min="20" max="800" step="10" value="150" style="width:80px"></div>
+      <div class="kpis" id="kExp"></div>
+      <p class="hint">Preencha a densidade com dados do IBGE/Censo do setor. Sem isso, as estimativas de pessoas não têm significado.</p>
+    </div>
+
+    <div class="card"><h2>Pontos críticos</h2><div id="crit"></div><p class="hint">Clique num ponto para a câmera ir até ele. Coordenadas aproximadas.</p></div>
+    <div class="card"><h2>Terreno</h2><div class="kpis" id="kTerr"></div></div>
+    <div class="card"><h2>Sonda do ponto clicado</h2><div id="sonda" style="font:12.5px var(--ui)">Clique no terreno para ver altitude, declividade, profundidade, fator de segurança e HAND.</div></div>
+
+    <div class="card noprint">
+      <h2>Laudo e relatórios</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn primary" id="btnLaudo">Gerar laudo do terreno</button><button class="btn" id="btnCsv">Série temporal (CSV)</button><button class="btn" id="btnJson">Dados (JSON)</button><button class="btn" id="btnPng">Imagem do mapa (PNG)</button>
+      </div>
+      <p class="hint">O laudo roda a simulação até o fim e resume: se o terreno aguenta, chance de deslizamento, alagamento, uso por imobiliário, agricultura e Defesa Civil.</p>
+    </div>
+
+    <div class="card">
+      <h2>Referências e contatos</h2>
+      <details><summary>Tabelas de classificação usadas</summary>
+        <table><tr><th>Chuva (mm/h)</th><th>Classe</th></tr><tr><td>&lt; 2,5</td><td>Fraca</td></tr><tr><td>2,5 a 10</td><td>Moderada</td></tr><tr><td>10 a 50</td><td>Forte</td></tr><tr><td>&gt; 50</td><td>Muito forte</td></tr></table>
+        <table style="margin-top:8px"><tr><th>Profundidade</th><th>Efeito</th></tr><tr><td>&lt; 0,25 m</td><td>Transitável</td></tr><tr><td>0,25–0,5 m</td><td>Risco para veículos</td></tr><tr><td>0,5–1 m</td><td>Perigo para pessoas</td></tr><tr><td>&gt; 1 m</td><td>Grave</td></tr></table>
+        <table style="margin-top:8px"><tr><th>Perigo h·(v+0,5)</th><th>Classe</th></tr><tr><td>&lt; 0,75</td><td>Baixo</td></tr><tr><td>0,75–1,25</td><td>Moderado</td></tr><tr><td>1,25–2,5</td><td>Significativo</td></tr><tr><td>&gt; 2,5</td><td>Extremo</td></tr></table>
+        <table style="margin-top:8px"><tr><th>Nível</th><th>Critério (o maior entre chuva, alagamento e deslizamento)</th></tr>
+          <tr><td>Atenção</td><td>acum. 24 h ≥ 40 mm ou ≥ 10 mm/h; água ≥ 0,1 m; qualquer célula instável</td></tr>
+          <tr><td>Alerta</td><td>≥ 70 mm/24 h ou ≥ 25 mm/h; água ≥ 0,5 m; instável ≥ 0,2% da área</td></tr>
+          <tr><td>Alerta máximo</td><td>≥ 100 mm/24 h ou ≥ 50 mm/h; água ≥ 1 m ou ≥ 5% alagado; instável ≥ 1%</td></tr></table>
+        <p class="hint">Limiares de referência para triagem. Os níveis oficiais dependem do município (planos de contingência, CEMADEN, CPRM) e devem ser ajustados localmente.</p>
+      </details>
+      <details><summary>Como os cálculos são feitos</summary>
+        <p class="hint">Chuva efetiva por célula: método SCS-CN (usa a vegetação da imagem e a umidade do solo). Propagação da água: ondas de águas rasas, formulação inercial (Bates et al., 2010). Perigo: h·(v+0,5) (Defra FD2320). Cheia do rio: altura acima da drenagem mais próxima (HAND). Deslizamento: talude infinito com poropressão (FS &lt; 1 = ruptura). Cobertura do solo (exposto, grama, arbusto, mata) é estimada pela cor da imagem e define o escoamento (CN), a rugosidade e a coesão das raízes (que só ajudam até onde as raízes chegam: grama 0,3 m, arbusto 1 m, mata 2 m). Valas, canais, muros, edificações, bueiros e galerias entram do OpenStreetMap ou das marcações manuais (bueiro = sumidouro com capacidade em L/s; galeria = passagem do lado alto para o baixo; edificação = bloqueio; muro = barreira que a água só passa se transbordar). A grade é mais grossa que a real e obras pequenas ou não mapeadas ficam de fora, então os resultados servem para triagem e planejamento, não substituem estudo hidrológico nem laudo geotécnico.</p>
+      </details>
+      <p class="hint"><b>Contatos (Brasil):</b> Defesa Civil 199 · Bombeiros 193 · SAMU 192 · Polícia 190 · Alerta por SMS: 40199 (CEP). Monitoramento: CEMADEN, INMET, CPRM/SGB, ANA.</p>
+    </div>
+  </aside>
+</main>
+<script type="module" src="js/simulacao.js"></script>
+<div style="position:fixed;right:8px;bottom:5px;font:11px system-ui,sans-serif;color:#9ab8b8;opacity:.6;z-index:9999;pointer-events:none">Terraforja v0.3.0-alpha</div></body>
+</html>

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terraforja</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/estilo.css">
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="tela" hidden></canvas>
+<div id="mapa"></div>
+
+<aside id="painel">
+  <header class="marca">
+    <svg class="logo" viewBox="0 0 48 48" aria-label="Terraforja"><defs><linearGradient id="tgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#38bdf8"/></linearGradient><linearGradient id="egA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#ff6a2b"/></linearGradient></defs><path d="M7 30C5 19 14 10 25 9.5 36 9 43 17 41 27 39 37 27 42 18 40 12 38.500 8 35 7 30Z" stroke="url(#tgA)" stroke-width="2.2" stroke-linejoin="round"/><path d="M7 30C5 19 14 10 25 9.5 36 9 43 17 41 27 39 37 27 42 18 40 12 38.500 8 35 7 30Z" transform="translate(24 25.500) scale(.66) translate(-24 -25.500)" stroke="url(#tgA)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".8"/><path d="M7 30C5 19 14 10 25 9.5 36 9 43 17 41 27 39 37 27 42 18 40 12 38.500 8 35 7 30Z" transform="translate(24 25.500) scale(.34) translate(-24 -25.500)" stroke="url(#tgA)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".6"/><path d="M36.500 2.500l1.700 5.300 5.300 1.700-5.300 1.700-1.700 5.300-1.700-5.300-5.300-1.700 5.300-1.700z" fill="url(#egA)"/></svg>
+    <div><h1>Terraforja</h1></div>
+    <a class="botao" id="linkVisualizador" href="visualizador.html" target="_blank" rel="noopener">Visualizador de mapas</a>
+    <a class="botao" id="linkDefesa" href="simulacao.html" target="_blank" rel="noopener">Simulação</a>
+  </header>
+
+  <nav id="abas" role="tablist">
+    <button role="tab" data-aba="area" class="ativa">Área</button>
+    <button role="tab" data-aba="imagem" disabled>Imagem</button>
+    <button role="tab" data-aba="exportar" disabled>Exportar</button>
+  </nav>
+
+  <div id="conteudo">
+    <!-- ===== ÁREA ===== -->
+    <section id="aba-area" class="aba">
+      <div id="edicao">
+        <div class="cartao">
+          <h2>Localizar</h2>
+          <div class="linha">
+            <input id="coord" placeholder="Cidade, lugar ou coordenadas" aria-label="Buscar lugar">
+            <button id="ir" class="fixo">Ir</button>
+          </div>
+          <label class="opcao"><input type="checkbox" id="nomesMapa" checked><span>Nomes de cidades e vias no mapa</span></label>
+        </div>
+
+        <div class="cartao">
+          <h2>Marcar a área</h2>
+          <div class="linha">
+            <button id="poligono">Polígono</button>
+            <button id="retangulo">Retângulo</button>
+          </div>
+          <div class="linha">
+            <button id="desfazer">Desfazer ponto</button>
+            <button id="limpar">Limpar</button>
+          </div>
+          <label class="botao suave">Importar KML ou GeoJSON<input id="importar" type="file" accept=".kml,.json,.geojson" hidden></label>
+          <p id="medidas"></p>
+        </div>
+
+        <div class="cartao">
+          <h2>Áreas salvas</h2>
+          <div class="linha">
+            <input id="nomeArea" placeholder="Nome da área" maxlength="120" aria-label="Nome da área">
+            <button id="salvarArea" class="fixo">Salvar</button>
+          </div>
+          <ul id="listaAreas" class="lista"></ul>
+          <button id="salvar" class="suave">Baixar contorno em GeoJSON</button>
+        </div>
+
+        <div class="cartao">
+          <h2>Imagem de satélite</h2>
+          <select id="fonte" aria-label="Fonte da imagem">
+            <option value="esri">Esri World Imagery</option>
+            <option value="eox">Sentinel-2</option>
+          </select>
+        </div>
+
+        <button id="gerar" class="primario grande" disabled>Gerar 3D</button>
+      </div>
+
+      <div id="pronto" hidden>
+        <div class="cartao">
+          <h2>Explorar</h2>
+          <div class="linha">
+            <button id="vistaTopo">Vista de cima</button>
+            <button id="vistaGeral">Ver área toda</button>
+          </div>
+          <button id="voltar" class="suave">Trocar de área</button>
+          <ul class="topicos">
+            <li><b>Mouse:</b> botão esquerdo move</li>
+            <li><b>Mouse:</b> botão direito gira e inclina</li>
+            <li><b>Mouse:</b> roda dá zoom</li>
+            <li><b>Toque:</b> 1 dedo move</li>
+            <li><b>Toque:</b> 2 dedos giram e dão zoom</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== IMAGEM ===== -->
+    <section id="aba-imagem" class="aba" hidden>
+      <div class="cartao">
+        <h2>IA de melhoria da imagem</h2>
+        <p id="iaEstado" class="sub"></p>
+        <input type="hidden" id="ia" value="1"><input type="hidden" id="forca" value="100">
+        <input type="hidden" id="detalhe" value="1"><input type="hidden" id="forcaDetalhe" value="100"><input type="hidden" id="nitidez" value="maxima">
+      </div>
+
+      <div class="cartao">
+        <label class="opcao"><input type="checkbox" id="nomes"><span>Nomes de lugares</span></label>
+        <p id="nomesEstado" class="sub"></p>
+      </div>
+
+      <details class="cartao">
+        <summary><h2>Remover sombras</h2></summary>
+        <label class="opcao"><input type="checkbox" id="semSombra"><span>Tirar sombras da imagem</span></label>
+        <p id="sombraEstado" class="sub"></p>
+        <label>Preencher sombras pretas <output id="sombraPreencherValor">70%</output><input id="sombraPreencher" type="range" min="0" max="100" step="10" value="70"></label>
+        <label>Textura copiada nas áreas clareadas <output id="sombraCopiarValor">80%</output><input id="sombraCopiar" type="range" min="0" max="100" step="10" value="80"></label>
+        <label class="opcao"><input type="checkbox" id="paredes"><span>Textura nítida nos paredões</span></label>
+        <label class="opcao"><input type="checkbox" id="sombraMostrar"><span>Mostrar em rosa onde a textura é copiada</span></label>
+        <details>
+          <summary>Ajustes avançados</summary>
+          <label>Clarear encostas <output id="sombraRelevoValor">100%</output><input id="sombraRelevo" type="range" min="0" max="150" step="10" value="100"></label>
+          <label>Clarear sombras fracas <output id="sombraRestoValor">60%</output><input id="sombraResto" type="range" min="0" max="100" step="10" value="60"></label>
+          <label class="opcao"><input type="checkbox" id="solAuto" checked><span>Descobrir a posição do sol sozinho</span></label>
+          <div class="linha">
+            <label>Direção (°)<input id="solAzimute" type="number" min="0" max="359" step="5" value="45" disabled></label>
+            <label>Altura (°)<input id="solElevacao" type="number" min="10" max="85" step="5" value="45" disabled></label>
+          </div>
+          <p class="sub">Direção: 0 norte, 90 leste, 180 sul, 270 oeste.</p>
+        </details>
+      </details>
+
+      <details class="cartao">
+        <summary><h2>Corrigir alinhamento e cor</h2></summary>
+        <label>Deslocar para leste (m)<input id="dx" type="number" value="0" step="0.5"></label>
+        <label>Deslocar para norte (m)<input id="dz" type="number" value="0" step="0.5"></label>
+        <label>Brilho (%)<input id="brilho" type="number" value="100" min="50" max="160"></label>
+        <label>Contraste (%)<input id="contraste" type="number" value="100" min="50" max="160"></label>
+        <label>Saturação (%)<input id="saturacao" type="number" value="100" min="0" max="200"></label>
+        <button id="aplicar">Aplicar correção</button>
+      </details>
+    </section>
+
+    <!-- ===== EXPORTAR ===== -->
+    <section id="aba-exportar" class="aba" hidden>
+      <div class="cartao">
+        <h2>Exportar 3D</h2>
+        <label>Nível de detalhes
+          <select id="nivelJogo">
+            <option value="leve">Leve</option>
+            <option value="medio" selected>Médio</option>
+            <option value="alto">Alto</option>
+          </select>
+        </label>
+        <label class="opcao"><input type="checkbox" id="detPred" checked><span>Detectar prédios pela imagem de satélite (onde o OSM não tem)</span></label>
+        <label class="botao suave">Prédios por satélite (GeoJSON Microsoft/Overture)<input id="pegadas" type="file" accept=".json,.geojson" hidden></label>
+        <small id="pegadasInfo">Opcional: complementa o OpenStreetMap onde ele não tem prédios.</small>
+        <label class="opcao"><input type="checkbox" id="zup"><span>Eixo Z para cima (CAD, GIS)</span></label>
+        <p id="estimativa" class="sub"></p>
+        <div class="linha">
+          <button id="exportar" class="primario">Exportar</button>
+          <button id="cancelar" disabled>Cancelar</button>
+        </div>
+      </div>
+      <div class="cartao" id="pacotePronto" hidden>
+        <h2>Modelo 3D pronto</h2>
+        <p class="sub" id="pacoteInfo" style="white-space:pre-line"></p>
+        <div class="linha">
+          <a class="botao" href="visualizador.html" target="_blank" rel="noopener">Abrir no visualizador de mapas</a>
+          <a class="botao" href="simulacao.html" target="_blank" rel="noopener">Abrir na Simulação</a>
+        </div>
+        <div class="linha">
+          <button id="baixarPacote">Baixar arquivo (.zip)</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer><p id="status" role="status"></p></footer>
+</aside>
+
+<div id="rotulos"></div>
+<button id="mostrarPainel" hidden>Ocultar menu</button>
+<div id="hud" hidden>
+  <div id="mira">+</div>
+  <div id="info"></div>
+  <div id="credito"></div>
+  </div>
+<script type="module" src="js/main.js"></script>
+<script>
+/* se o sistema não iniciou (módulos bloqueados ou arquivos antigos no cache), explica na tela */
+setTimeout(function () {
+  if (window.area3d) return;
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;z-index:3000;left:50%;top:20px;transform:translateX(-50%);max-width:560px;padding:14px 18px;border-radius:10px;background:#3a1c18;color:#ffd7cf;border:1px solid #a0443a;font:14px/1.5 system-ui,sans-serif';
+  d.textContent = location.protocol === 'file:'
+    ? 'O sistema não pode ser aberto clicando no arquivo. Abra pelo INICIAR.bat (Windows) ou iniciar.sh (Linux/Mac) e use o endereço http://127.0.0.1:8123 no navegador.'
+    : 'O sistema não carregou. Aperte Ctrl+F5 para limpar o cache. Se continuar, aperte F12, abra a aba Console e me envie a primeira mensagem de erro.';
+  document.body.appendChild(d);
+}, 4000);
+</script>
+<div style="position:fixed;right:8px;bottom:5px;font:11px system-ui,sans-serif;color:#9ab8b8;opacity:.6;z-index:9999;pointer-events:none">Terraforja v0.3.0-alpha</div></body>
+</html>
